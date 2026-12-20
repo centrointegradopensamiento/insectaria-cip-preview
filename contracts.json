@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "app": "Insectaria CIP",
+    "version": "1.2.0-preview",
+    "zero_pii": true,
+    "storage_namespace": "insectaria_cip_state_v1_2_0_preview",
+    "free_navigation": true
+  },
+  "relay_economy": {
+    "relay_ticks_per_non_participating_duel": 1,
+    "resilience_bonus_per_tick_pct": 3,
+    "resilience_bonus_cap_pct": 15,
+    "post_combat_dispositions": [
+      "RETURN_BAY",
+      "RETURN_BAY_DAMAGED",
+      "RETURN_BAY_CRITICAL",
+      "GARDEN_MEMORIAL",
+      "RECYCLE_SLOT"
+    ]
+  },
+  "transitions": {
+    "policy": {
+      "default_duration_ms": 360,
+      "frame_cadence_ms": 115,
+      "reduced_motion_mode": "crossfade",
+      "preload_strategy": "adjacent_and_combat",
+      "zero_pii": true
+    },
+    "audio": {
+      "engine": "web_audio_synth_plus_optional_sprites",
+      "master_mute_storage_key": "insectaria_cip_mute_v1_2_0_preview",
+      "base_sfx": {
+        "footstep_metal": "tick_low_220hz_45ms",
+        "cart_roll": "filtered_noise_bandpass_120ms",
+        "cutout_rustle": "paper_snap_high_60ms"
+      }
+    },
+    "scenes": {
+      "1": {
+        "id": "biblioteca",
+        "frames": [
+          "t_01_a.webp",
+          "t_01_b.webp"
+        ],
+        "shutter_sfx": "drawer_slide",
+        "flicker": "cool_cyan"
+      },
+      "2": {
+        "id": "almacen",
+        "frames": [
+          "t_02_a.webp",
+          "t_02_b.webp"
+        ],
+        "shutter_sfx": "drawer_lock",
+        "flicker": "amber_tick"
+      },
+      "3": {
+        "id": "sintesis",
+        "frames": [
+          "t_03_a.webp",
+          "t_03_b.webp",
+          "t_03_c.webp"
+        ],
+        "shutter_sfx": "caliper_click",
+        "flicker": "lamp_warm"
+      },
+      "4": {
+        "id": "incubadora",
+        "frames": [
+          "t_04_a.webp",
+          "t_04_b.webp"
+        ],
+        "shutter_sfx": "glass_seal",
+        "flicker": "lamp_warm"
+      },
+      "5": {
+        "id": "contenedores",
+        "frames": [
+          "t_05_a.webp",
+          "t_05_b.webp"
+        ],
+        "shutter_sfx": "bay_latch",
+        "flicker": "led_status"
+      },
+      "6": {
+        "id": "combate",
+        "frames": [
+          "t_06_a.webp",
+          "t_06_b.webp",
+          "t_06_c.webp"
+        ],
+        "shutter_sfx": "cryo_hiss",
+        "flicker": "cryo_cyan",
+        "orientation_hint": "landscape"
+      },
+      "7": {
+        "id": "archivos",
+        "frames": [
+          "t_07_a.webp",
+          "t_07_b.webp"
+        ],
+        "shutter_sfx": "stamp_verify",
+        "flicker": "cyan_pulse"
+      },
+      "8": {
+        "id": "familias",
+        "frames": [
+          "t_08_a.webp",
+          "t_08_b.webp",
+          "t_08_c.webp"
+        ],
+        "shutter_sfx": "garden_chime",
+        "flicker": "sun_warm"
+      }
+    }
+  },
+  "arenas": [
+    {
+      "id": "congelador",
+      "label": "Congelador (-12 °C)",
+      "speed_mult": 0.6
+    },
+    {
+      "id": "estufa",
+      "label": "Estufa (220 °C)",
+      "speed_mult": 1.05
+    },
+    {
+      "id": "fregadero",
+      "label": "Fregadero",
+      "speed_mult": 0.82
+    },
+    {
+      "id": "playa",
+      "label": "Playa",
+      "speed_mult": 0.75
+    },
+    {
+      "id": "rama",
+      "label": "Rama",
+      "speed_mult": 0.92
+    }
+  ]
+}

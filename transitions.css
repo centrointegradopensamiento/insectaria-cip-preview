@@ -1,0 +1,37 @@
+.cip-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  background-color: #081018;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 140ms ease-out;
+}
+
+.cip-transition.is-active {
+  opacity: 1;
+  animation: cip-flicker-step var(--t-duration, 360ms) steps(1, end) forwards;
+}
+
+.cip-transition::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, transparent 55%, rgba(6, 12, 20, 0.55) 100%);
+}
+
+@keyframes cip-flicker-step {
+  0%   { background-image: var(--frame-0); filter: brightness(0.92); }
+  33%  { background-image: var(--frame-1, var(--frame-0)); filter: brightness(1.06); }
+  66%  { background-image: var(--frame-2, var(--frame-1)); filter: brightness(0.96); }
+  100% { background-image: var(--frame-last, var(--frame-0)); filter: brightness(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cip-transition.is-active {
+    animation: none;
+    background-image: var(--frame-last, var(--frame-0));
+  }
+}

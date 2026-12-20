@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Insectaria · CIP v1.2.0 (Preview)</title>
+  <link rel="stylesheet" href="./transitions.css" />
+  <style>
+    :root {
+      --bg: #081018; --panel: #101d2b; --line: #284056; --ink: #e8f1f8;
+      --muted: #8fa9bf; --cyan: #38e0ff; --amber: #f5b44c; --ok: #3ad48a; --rail-h: 72px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: system-ui, sans-serif; }
+    .app { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: calc(var(--rail-h) + env(safe-area-inset-bottom)); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; }
+    .badge { padding: 3px 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--cyan); }
+    main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { background: #16283a; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 13px; cursor: pointer; }
+    button.primary { border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
+    canvas#arena { width: 100%; aspect-ratio: 16 / 9; max-height: 56dvh; background: #0c1926; border: 1px solid var(--line); border-radius: 10px; display: block; }
+    nav.rail { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--rail-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(8, 1fr); background: #0a141f; border-top: 1px solid var(--line); z-index: 60; }
+    nav.rail button { border: 0; border-right: 1px solid rgba(40,64,86,.45); border-radius: 0; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; color: var(--muted); background: transparent; }
+    nav.rail button strong { font-size: 13px; color: var(--ink); }
+    nav.rail button.active { background: rgba(56,224,255,.12); box-shadow: inset 0 3px 0 var(--cyan); color: var(--cyan); }
+    .muted { color: var(--muted); font-size: 12px; }
+    pre { margin: 0; font-size: 11px; white-space: pre-wrap; color: #b7d2e8; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div><strong>Insectaria · CIP v1.2.0</strong> <span class="muted">· preview-v1_2_0 · Zero-PII</span></div>
+      <div class="row">
+        <span class="badge" id="scene-badge">6/8 · Combate</span>
+        <button id="btn-mute" type="button">Audio: ON</button>
+      </div>
+    </header>
+    <main id="view"></main>
+  </div>
+  <div class="cip-transition" id="transition-layer" aria-hidden="true"></div>
+  <nav class="rail" id="rail" aria-label="Navegación de 8 escenas"></nav>
+  <script type="module">
+    import { TransitionController } from "./transitions.js";
+
+    const contracts = await fetch("./contracts.json").then((r) => r.json());
+    const STORAGE_KEY = contracts.meta.storage_namespace;
+    const RELAY_CAP = contracts.relay_economy.resilience_bonus_cap_pct;
+    const SCENES = [
+      [1,"Biblioteca"],[2,"Almacén"],[3,"Síntesis"],[4,"Incubadora"],
+      [5,"Contenedores"],[6,"Combate"],[7,"Archivos"],[8,"Familias"]
+    ];
+    const ARENAS = contracts.arenas;
+
+    const defaultState = () => ({
+      scene: 6, muted: false, arenaId: "congelador", selectedBayId: "CONT-01", duelsCount: 0,
+      bays: [
+        { id: "CONT-01", species: "ESP-01", mode: "PURE", hp: 100, relayTicks: 0, wins: 0 },
+        { id: "CONT-02", species: "MIX-04", mode: "MIX", hp: 100, relayTicks: 0, wins: 0 },
+        { id: "CONT-03", species: "ESP-07", mode: "PURE", hp: 100, relayTicks: 0, wins: 0 },
+        { id: "CONT-04", species: null }
+      ],
+      garden: [], dossiers: [], seenChallenges: []
+    });
+
+    let state = (() => {
+      try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
+      catch { return defaultState(); }
+    })();
+
+    const fx = new TransitionController(document.getElementById("transition-layer"), contracts.transitions);
+    fx.setMuted(state.muted);
+
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const bonus = (b) => Math.min(RELAY_CAP, (b.relayTicks || 0) * 3);
+    const freeSlots = () => state.bays.filter((b) => !b.species).length;
+
+    window.goToScene = async (id) => {
+      state.scene = id; save(); renderRail();
+      await fx.run(id, "./assets/transitions/");
+      renderView();
+    };
+    window.setArena = (id) => { state.arenaId = id; save(); renderView(); };
+    window.selectBay = (id) => { state.selectedBayId = id; save(); renderView(); };
+    window.synthesizeSpecimen = () => {
+      const s = state.bays.find((b) => !b.species);
+      if (!s) return;
+      s.species = "ESP-01"; s.mode = "PURE"; s.hp = 100; s.relayTicks = 0; s.wins = 0;
+      state.selectedBayId = s.id; save(); renderView();
+    };
+    window.runDuel = () => {
+      const bay = state.bays.find((b) => b.id === state.selectedBayId && b.species) || state.bays.find((b) => b.species);
+      if (!bay) return;
+      const cid = `CHL-${Date.now().toString(36).toUpperCase()}`;
+      if (state.seenChallenges.includes(cid)) return;
+      const win = (bay.hp + bonus(bay) * 1.4) >= (86 + ((state.duelsCount * 17) % 34));
+      for (const o of state.bays) if (o.species && o.id !== bay.id) { o.relayTicks += 1; o.hp = Math.min(100, o.hp + 8); }
+      let disposition = "RETURN_BAY_DAMAGED";
+      if (win) { bay.wins += 1; bay.hp = Math.max(15, bay.hp - 24); }
+      else {
+        bay.hp = Math.max(0, bay.hp - 45);
+        if (bay.hp <= 20) {
+          disposition = "GARDEN_MEMORIAL";
+          state.garden.push({ id: bay.id, species: bay.species, wins: bay.wins, relayTicks: bay.relayTicks });
+          bay.species = null; bay.mode = null; bay.hp = 100; bay.relayTicks = 0; bay.wins = 0;
+        } else disposition = "RETURN_BAY_CRITICAL";
+      }
+      state.duelsCount += 1; state.seenChallenges.push(cid);
+      state.dossiers.unshift({ duel_id: `DUELO-${String(state.duelsCount).padStart(4,"0")}`, arena_id: state.arenaId, outcome: win ? "VICTORIA" : "DERROTA", disposition, zero_pii: true });
+      state.dossiers = state.dossiers.slice(0, 20);
+      save(); renderView();
+    };
+
+    function drawArena() {
+      const c = document.getElementById("arena"); if (!c) return;
+      const ctx = c.getContext("2d");
+      c.width = 640; c.height = 360;
+      ctx.strokeStyle = "rgba(56,224,255,.14)";
+      for (let x = 0; x <= 640; x += 32) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,360); ctx.stroke(); }
+      for (let y = 0; y <= 360; y += 32) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(640,y); ctx.stroke(); }
+      ctx.fillStyle = "#38e0ff"; ctx.fillRect(160, 155, 90, 50);
+      ctx.fillStyle = "#f5b44c"; ctx.fillRect(390, 155, 90, 50);
+    }
+
+    function renderRail() {
+      document.getElementById("rail").innerHTML = SCENES.map(([id,name]) =>
+        `<button type="button" class="${state.scene===id?"active":""}" onclick="goToScene(${id})"><strong>${id}</strong><span>${name}</span></button>`
+      ).join("");
+      const cur = SCENES.find(([id]) => id === state.scene);
+      document.getElementById("scene-badge").textContent = `${cur[0]}/8 · ${cur[1]}`;
+    }
+
+    function renderView() {
+      const v = document.getElementById("view"), free = freeSlots();
+      if (state.scene === 6) {
+        const bay = state.bays.find((b) => b.id === state.selectedBayId && b.species) || state.bays.find((b) => b.species);
+        v.innerHTML = `<div class="card row">${ARENAS.map(a => `<button type="button" class="${state.arenaId===a.id?"primary":""}" onclick="setArena('${a.id}')">${a.label}</button>`).join("")}</div>
+          <canvas id="arena"></canvas>
+          <div class="card row"><button type="button" class="primary" onclick="runDuel()">INICIAR COMBATE</button><span class="muted">Campeón: ${bay ? `${bay.id} (${bay.species}, HP ${bay.hp}%, +${bonus(bay)}%)` : "Vacante"}</span></div>`;
+        drawArena(); return;
+      }
+      if (state.scene === 5) {
+        v.innerHTML = `<div class="card"><strong>5/8 · Contenedores</strong> <span class="muted">Libres: ${free}</span></div><div class="grid-2">${state.bays.map(b =>
+          `<div class="card"><strong>${b.id}</strong> · ${b.species || "VACANTE"}${b.species ? `<div class="muted">HP ${b.hp}% · Relevos ${b.relayTicks} (+${bonus(b)}%)</div><button type="button" onclick="selectBay('${b.id}')">Elegir</button>` : ""}</div>`
+        ).join("")}</div>`; return;
+      }
+      if (state.scene === 3) {
+        v.innerHTML = `<div class="card"><strong>3/8 · Síntesis</strong><div class="muted">Bahías libres: ${free}</div><br>${free > 0 ? `<button type="button" class="primary" onclick="synthesizeSpecimen()">Sintetizar</button>` : `<span class="muted">Sin bahías libres.</span>`}</div>`; return;
+      }
+      if (state.scene === 7) { v.innerHTML = `<div class="card"><strong>7/8 · Archivos</strong><pre>${JSON.stringify(state.dossiers, null, 2)}</pre></div>`; return; }
+      if (state.scene === 8) { v.innerHTML = `<div class="card"><strong>8/8 · Familias & Jardín</strong><pre>${JSON.stringify(state.garden, null, 2)}</pre></div>`; return; }
+      const cur = SCENES.find(([id]) => id === state.scene);
+      v.innerHTML = `<div class="card"><strong>${cur[0]}/8 · ${cur[1]}</strong><div class="muted">Navegación libre activa.</div></div>`;
+    }
+
+    document.getElementById("btn-mute").addEventListener("click", (e) => {
+      state.muted = !state.muted; fx.setMuted(state.muted); save();
+      e.target.textContent = `Audio: ${state.muted ? "OFF" : "ON"}`;
+    });
+
+    renderRail(); renderView();
+  </script>
+</body>
+</html>
