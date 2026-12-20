@@ -1,0 +1,197 @@
+:root {
+  --cip-bg: #081018;
+  --cip-panel: #0f1c28;
+  --cip-border: #274156;
+  --cip-accent: #27c4dc;
+  --cip-amber: #e69d2c;
+  --cip-text: #eaf4fa;
+  --cip-muted: #98b2c4;
+  --cip-strip-h: 48px;
+  --cip-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--cip-bg);
+  color: var(--cip-text);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Cabecera compacta sin ubicación duplicada */
+.cip-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgba(11, 20, 30, 0.94);
+  border-bottom: 1px solid var(--cip-border);
+}
+
+.cip-header__brand {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cip-header__title,
+.cip-header__meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cip-header__title { font-size: 0.84rem; font-weight: 700; line-height: 1.15; }
+.cip-header__meta  { font-size: 0.7rem; color: var(--cip-muted); line-height: 1.15; }
+
+.cip-header__location { display: none; } /* Regla purista: no repetir ubicación arriba */
+
+.cip-audio-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cip-border);
+  background: var(--cip-panel);
+  color: var(--cip-text);
+  font-size: 0.78rem;
+}
+
+/* Área principal con margen para cintillo fijo */
+.cip-main {
+  padding: 10px 12px calc(var(--cip-strip-h) + var(--cip-safe-bottom) + 20px);
+}
+
+/* Cintillo navegable deslizante: botones más anchos y más bajos */
+.cip-nav-strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  gap: 4px;
+  padding: 2px 6px calc(2px + var(--cip-safe-bottom));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  background: #09131d;
+  border-top: 1px solid var(--cip-border);
+}
+.cip-nav-strip::-webkit-scrollbar { display: none; }
+
+.cip-nav-btn {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 84px;
+  height: 44px;
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--cip-muted);
+  scroll-snap-align: center;
+}
+
+.cip-nav-btn__num { font-size: 0.78rem; font-weight: 700; line-height: 1; }
+.cip-nav-btn__label { font-size: 0.68rem; line-height: 1.05; white-space: nowrap; }
+
+.cip-nav-btn.is-active,
+.cip-nav-btn[aria-current="page"] {
+  color: #ffffff;
+  background: rgba(39, 196, 220, 0.18);
+  border-color: rgba(39, 196, 220, 0.55);
+}
+
+.cip-nav-btn.is-active::before,
+.cip-nav-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 3px;
+  background: var(--cip-accent);
+}
+
+/* Botón flotante: seguro frente a bordes y cintillo */
+.cip-fab {
+  position: fixed;
+  right: 12px;
+  bottom: calc(var(--cip-strip-h) + var(--cip-safe-bottom) + 12px);
+  z-index: 45;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--cip-accent);
+  background: rgba(15, 42, 56, 0.92);
+  color: var(--cip-text);
+}
+
+body[data-debug="false"] .cip-fab { display: none; }
+
+/* Estado vacío informativo (reemplaza [] / texto genérico) */
+.cip-empty-state {
+  padding: 14px;
+  border: 1px dashed var(--cip-border);
+  border-radius: 8px;
+  background: rgba(15, 28, 40, 0.75);
+  color: var(--cip-muted);
+  font-size: 0.85rem;
+}
+
+/* Contrato de Combate (escena 6) por orientación */
+.cip-arena-exit { display: none; }
+
+body[data-scene="6"][data-orientation="landscape"] .cip-header,
+body[data-scene="6"][data-orientation="landscape"] .cip-nav-strip,
+body[data-scene="6"][data-orientation="landscape"] .cip-hud-secondary,
+body[data-scene="6"][data-orientation="landscape"] .cip-fab {
+  display: none;
+}
+
+body[data-scene="6"][data-orientation="landscape"] .cip-main {
+  padding: 0;
+}
+
+body[data-scene="6"][data-orientation="landscape"] .cip-arena {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+}
+
+body[data-scene="6"][data-orientation="landscape"] .cip-arena-exit {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(8, 16, 24, 0.65);
+  color: var(--cip-text);
+  font-size: 0.75rem;
+}
+
+/* En escritorio: mostrar los 8 botones completos sin recorte */
+@media (min-width: 900px) {
+  .cip-nav-strip { justify-content: center; }
+  .cip-nav-btn { flex: 1 1 0; min-width: 0; max-width: 150px; }
+}
