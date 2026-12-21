@@ -195,3 +195,41 @@ body[data-scene="6"][data-orientation="landscape"] .cip-arena-exit {
   .cip-nav-strip { justify-content: center; }
   .cip-nav-btn { flex: 1 1 0; min-width: 0; max-width: 150px; }
 }
+/* Móvil vertical: desplazamiento limpio de 8/8 y respeto de bordes del teléfono */
+.cip-nav-strip {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.cip-nav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cip-nav-btn,
+.cip-nav-strip > button,
+.cip-nav-strip > a {
+  flex: 0 0 auto;
+  min-width: 72px;
+  scroll-snap-align: start;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Evita que el cintillo tape el contenido inferior en retrato */
+.cip-main {
+  padding-bottom: calc(var(--rail-h, 72px) + env(safe-area-inset-bottom, 0px) + 12px);
+}
+
+/* Oculta controles de depuración/gotero cuando data-debug es false */
+body[data-debug="false"] .cip-dropper,
+body[data-debug="false"] [data-debug-control="true"] {
+  display: none;
+}
