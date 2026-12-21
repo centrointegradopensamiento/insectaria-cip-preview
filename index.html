@@ -31,7 +31,7 @@
     pre { margin: 0; font-size: 11px; white-space: pre-wrap; color: #b7d2e8; }
   </style>
 </head>
-<body>
+<body data-scene="6" data-orientation="portrait" data-debug="false">
   <div class="app">
     <header>
       <div><strong>Insectaria · CIP v1.2.0</strong> <span class="muted">· preview-v1_2_0 · Zero-PII</span></div>
@@ -157,12 +157,21 @@
       v.innerHTML = `<div class="card"><strong>${cur[0]}/8 · ${cur[1]}</strong><div class="muted">Navegación libre activa.</div></div>`;
     }
 
-    document.getElementById("btn-mute").addEventListener("click", (e) => {
-      state.muted = !state.muted; fx.setMuted(state.muted); save();
-      e.target.textContent = `Audio: ${state.muted ? "OFF" : "ON"}`;
-    });
+const btnMute = document.getElementById("btn-mute");
+if (btnMute) {
+  btnMute.addEventListener("click", (e) => {
+    state.muted = !state.muted;
+    if (typeof fx !== "undefined" && fx && typeof fx.setMuted === "function") {
+      fx.setMuted(state.muted);
+    }
+    if (typeof save === "function") save();
+    const target = e.currentTarget || e.target;
+    target.textContent = `Audio: ${state.muted ? "OFF" : "ON"}`;
+  });
+}
 
-    renderRail(); renderView();
+if (typeof renderRail === "function") renderRail();
+if (typeof renderView === "function") renderView();
   </script>
  <script src="./layout.js?v=1.2.0-5"></script> 
 </body>
